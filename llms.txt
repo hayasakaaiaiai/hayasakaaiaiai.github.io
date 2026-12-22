@@ -13,7 +13,7 @@ mmj 的个人主页（https://hayasakaaiaiai.github.io）。
 
 ## Posts
 
-- [原地转半圈，能算出雷达装在哪吗](https://hayasakaaiaiai.github.io/posts/lidar-extrinsic-rotation-center.md) (2026-12-22 · SLAM · HTML: https://hayasakaaiaiai.github.io/posts/lidar-extrinsic-rotation-center/): 用原地旋转的点云反算雷达在车体上的 XY 位置：公式怎么来、为什么必须先知道转轴在哪，以及转角该选多大。附可拖动的示意图。
+- [杂谈：原地转半圈，能算出雷达装在哪吗](https://hayasakaaiaiai.github.io/posts/lidar-extrinsic-rotation-center.md) (2026-12-22 · 笔记 · HTML: https://hayasakaaiaiai.github.io/posts/lidar-extrinsic-rotation-center/): 聊聊怎么用原地旋转反算雷达的安装位置，为什么得先知道车绕哪儿转，以及麦轮、舵轮这类底盘为什么不一定真的绕中心转。附可拖动的示意图。
 - [搭 ROBOCON 2027 全场仿真踩过的几个坑](https://hayasakaaiaiai.github.io/posts/rc2027-sim-lessons.md) (2026-12-22 · 仿真 · HTML: https://hayasakaaiaiai.github.io/posts/rc2027-sim-lessons/): 用 ROS 2 Humble 和 Gazebo Classic 搭 ROBOCON 2027 仿真时，在实时率、斜视点云朝向、软接触参数、放置确认和定位上踩过的坑。
 - [给星露谷 34 位 NPC 接中文对话与记忆时踩的坑](https://hayasakaaiaiai.github.io/posts/stardew-npc-agent-lessons.md) (2026-12-22 · 工程 · HTML: https://hayasakaaiaiai.github.io/posts/stardew-npc-agent-lessons/): 记录 stardew-agent 单人开发版里的几个工程问题：让记忆跟着存档分叉、处理崩溃窗口与迟到回复，以及测试假通过的问题。
 
