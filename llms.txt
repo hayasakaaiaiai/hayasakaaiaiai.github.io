@@ -1,0 +1,24 @@
+# mmj的小东西 · 感知 · 仿真 · Agent
+
+> mmj 的个人主页：记录 ROBOCON 机器人感知与 Gazebo 仿真、星露谷 NPC 对话 Agent 等项目里踩过的坑。
+
+mmj 的个人主页（https://hayasakaaiaiai.github.io）。
+已发布文章均提供纯净 Raw Markdown 端点（/posts/<slug>.md），也支持访问文章页面时发送 `Accept: text/markdown` 请求头直接获取原文；完整全文快照见 [llms-full.txt](https://hayasakaaiaiai.github.io/llms-full.txt)。
+
+## Sections
+
+- [Home / 首页](https://hayasakaaiaiai.github.io/): mmj的小东西 个人主页。
+- [Posts / 文章](https://hayasakaaiaiai.github.io/posts/): 已发布文章归档。
+- [About / 关于](https://hayasakaaiaiai.github.io/about/): 关于 mmj。
+
+## Posts
+
+- [搭 ROBOCON 2027 全场仿真踩过的几个坑](https://hayasakaaiaiai.github.io/posts/rc2027-sim-lessons.md) (2026-12-22 · 仿真 · HTML: https://hayasakaaiaiai.github.io/posts/rc2027-sim-lessons/): 用 ROS 2 Humble 和 Gazebo Classic 搭 ROBOCON 2027 仿真时，在实时率、斜视点云朝向、软接触参数、放置确认和定位上踩过的坑。
+- [给星露谷 34 位 NPC 接中文对话与记忆时踩的坑](https://hayasakaaiaiai.github.io/posts/stardew-npc-agent-lessons.md) (2026-12-22 · 工程 · HTML: https://hayasakaaiaiai.github.io/posts/stardew-npc-agent-lessons/): 记录 stardew-agent 单人开发版里的几个工程问题：让记忆跟着存档分叉、处理崩溃窗口与迟到回复，以及测试假通过的问题。
+
+## Feeds & Full Snapshot
+
+- [Full Markdown Snapshot (llms-full.txt)](https://hayasakaaiaiai.github.io/llms-full.txt): 按时间倒序拼接的近期已发布全文快照（上限 30 篇或 500KB）。
+- [RSS 2.0 Feed](https://hayasakaaiaiai.github.io/rss.xml): 标准 RSS 订阅源。
+- [JSON Feed 1.1](https://hayasakaaiaiai.github.io/feed.json): 包含正文纯文本与 Markdown 附件的结构化 JSON 订阅源。
+- [Sitemap](https://hayasakaaiaiai.github.io/sitemap-index.xml): 站点 XML Sitemap。
