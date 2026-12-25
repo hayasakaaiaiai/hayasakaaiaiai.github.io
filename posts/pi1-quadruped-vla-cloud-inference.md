@@ -16,7 +16,16 @@ tags:
   - RealSense
 lang: zh-CN
 layout: article
-readingTime: 17 分钟阅读
+readingTime: 18 分钟阅读
+metrics:
+  - label: 机载上位机
+    value: NUC13VYKi5
+  - label: 云端 GPU
+    value: L40S 48 GB
+  - label: 动作块
+    value: 16 步 @ 10 Hz
+  - label: 端云 RTT
+    value: 50～76 ms
 ---
 
 2026 年 12 月 16 日，具身智能前沿团队 **Physical Intelligence（PI）** 正式发布了新一代通用机器人基础模型 **$\pi_1$（Pi-1）**。如果说早期的 $\pi_0$ 与 $\pi_{0.5}$ 验证了“在预训练视觉语言模型（VLM）上外挂流匹配动作专家”的可行性，那么 $\pi_1$ 则完成了一次底层范式的跃迁——从 **“VLM 迁移适配”** 走向真正的 **“动作原生（Action-Native）多模态联合预训练”**，一举将机器人在开放物理世界中的连续自主任务跨度（Physical Task Horizon）从前代 $\pi_{0.7}$ 的约 39 秒推升至 **6 分 53 秒**（近 10 倍提升）。
@@ -38,34 +47,9 @@ readingTime: 17 分钟阅读
 
 为此，$\pi_1$ 采用了全新的 **Mixture-of-Transformers（MoT）三柱动作原生架构**：
 
-```mermaid
-flowchart TB
-    subgraph Inputs["多模态输入流"]
-        IMG["多帧相机图像历史"]
-        TXT["自然语言指令与子任务记忆"]
-        STATE["本体运动状态与推理强度 Token"]
-    end
-
-    subgraph Backbone["8B 语义理解主干 (1~2s 慢思考)"]
-        VE["从零训练动作原生视觉编码器"]
-        LLM["Qwen3-8B 纯文本初始化基座"]
-        KV["共享 KV Cache"]
-    end
-
-    subgraph Experts["解耦专家网络 (250ms 快控制)"]
-        GEN["生成专家: Flow Matching 动作块 + VAE 潜空间视频预测"]
-        VAL["价值专家: 分布式 V/Q 评估与优势条件化 RL"]
-    end
-
-    IMG --> VE --> LLM
-    TXT --> LLM
-    STATE --> LLM
-    LLM --> KV
-    KV --> GEN
-    KV --> VAL
-    VAL -. "训练期优势信号 A(s,a) 引导" .-> GEN
-    GEN --> ACT["连续动作块输出 A_t"]
-```
+<MotArchitecture>
+  橙色是推理时真正输出动作的通路。虚线只在训练期起作用：价值专家用优势信号引导生成专家。
+</MotArchitecture>
 
 ### 1. 从零联合训练的空间视觉编码器 + `Qwen3-8B` 基座
 $\pi_1$ 放弃了现成的多模态视觉编码器，以 **80 亿参数的 `Qwen3-8B` 纯文本大模型** 作为语言推理基座，搭配一个 **完全从零开始（Trained from Scratch）的视觉编码器**。预训练期间，机器人动作作为“一等公民模态（First-Class Modality）”与图像、文本、第一视角视频联合训练，并引入 **空间定位（Grounding）、单目深度、表面法线（Surface Normals）与语义分割** 辅助损失，使视觉表征原生具备三维空间几何感知力——这一点对四足机器狗在复杂地形与障碍物间的视觉导航尤为关键。
@@ -285,7 +269,7 @@ XLA_PYTHON_CLIENT_MEM_FRACTION=0.90 uv run scripts/train.py pi05_quadruped_lora 
 当你只用实验室同一块场地采集的 80 条轨迹做微调时，最容易出现的诡异现象是：**训练 Loss 一路降到 `0.005`，结果上真机测试时，不管你输 `"walk to the red box"` 还是 `"walk to the blue cone"`，机器狗全都往红色箱子走！**
 这是因为步数训得太狠（比如超过 30,000 步），模型直接死记硬背了背景视觉特征，把语言 Token 的注意力权重架空了。
 - **破局技巧**：
-  1. 严格使用 `gemma_2b_lora` 锁住预训练视觉-语言底座的大部分参数，不要在小样本 (<500 条) 上全量解冻视觉编码器；
+  1. 严格使用 `gemma_2b_lora` 锁住预训练视觉-语言底座的大部分参数，不要在小样本 (\<500 条) 上全量解冻视觉编码器；
   2. **同义指令扩增（Prompt Paraphrasing）**：不要所有轨迹只写死一句英文 Prompt，训练时对同一任务随机采样 5～8 种中英同义改写，并在同一初始位置采集去往不同颜色/类别目标的对比轨迹，强迫注意力聚焦到文本指令上；
   3. **早停与 EMA 权重挑选**：**Flow Matching 的验证集 MSE 越低不代表真机闭环越强！** 务必开启 `ema_decay=0.999`，实测 **`12,000 ~ 18,000` 步** 的 EMA Checkpoint 往往是指令泛化与动作精度的最佳甜点。
 
@@ -310,27 +294,9 @@ XLA_PYTHON_CLIENT_MEM_FRACTION=0.90 uv run scripts/train.py pi05_quadruped_lora 
 - **弹性成本**：依托 **算力自由按秒计费** 实例托管推理服务，外场实测开 1 小时仅花费几块钱，随开随停；
 - **最惊艳的进阶玩法——“单张 L40S 同卡双脑托管”**：一个 `openpi` 策略服务仅占用约 **`9 ~ 10 GB`** 显存！在算力自由 **48GB 显存的 L40S** 实例上，我们甚至可以用剩下的 `38 GB` 显存通过 `vLLM` **同卡并行托管一个 `Qwen3-8B` / `Qwen3-VL` 高层语义慢思考规划器**！两个服务在云端同一个容器内 `localhost` 零延迟通信，**用一张算力自由 L40S 就 1:1 复刻了 $\pi_1$“1～2s 语义慢脑规划 + 200ms 流匹配快脑控制”的完整双层架构**！
 
-```mermaid
-flowchart TB
-    subgraph GPUFree["算力自由 L40S (48GB) 云端推理托管实例"]
-        SLOW["慢思考规划服务 (可选): Qwen3-VL / vLLM (~18GB 显存, 0.5Hz 更新子任务)"]
-        FAST["快控制策略服务: OpenPI serve_policy.py (~10GB 显存, Flow Matching 5步/10步采样)"]
-        WARM["XLA JIT 预热守护与进程监控"]
-        WARM --> FAST
-        SLOW -- "容器内本地改写当前阶段子目标 Prompt" --> FAST
-    end
-
-    subgraph RobotDog["四足机器狗机载端: Intel NUC13VYKi5 (Ubuntu 22.04 + ROS 2 Humble)"]
-        TUNNEL["autossh 自动重连加密隧道 (走 AX211 Wi-Fi 6E)"]
-        ECORE["E-Core (核 8-15): RealSense D435i 采集与 224x224 预处理"]
-        PCORE["P-Core (核 0-7): 20Hz 时序融合 + 500ms 看门狗 + 0.35m 深度防撞"]
-        ECORE --> PCORE
-    end
-
-    TUNNEL <== "WebSocket MsgPack 二进制流 (端到端 RTT 50~75ms)" ==> FAST
-    PCORE <--> TUNNEL
-    PCORE == "i226-V 有线 DDS 专网" ==> LOCO["机器狗 500Hz 底层步态运控"]
-```
+<DeployTopology>
+  绿点是上行的观测，橙点是下行的动作。安全护栏全部留在机载端，断网也能刹停。
+</DeployTopology>
 
 ### 1. 云端生产级推理托管启动脚本（含 XLA JIT 预热防首帧卡死！）
 
@@ -392,6 +358,10 @@ wait ${SERVER_PID}
 | **算力自由 L40S 云端模型纯推理（默认 10 步 ODE）** | `~38 ~ 46 ms` | 若在模型配置中将流匹配欧拉积分步数 `num_steps` 从 `10` 调至 **`5` 步**，轨迹精度几乎无损，纯推理可进一步压至 **`~24 ms`**！ |
 | **总计端到端闭环 RTT** | **`~50 ~ 76 ms`** | 远小于 `200 ms` 的异步请求周期与 `1600 ms` 的动作块覆盖时长，控制丝滑零卡顿 |
 
+<ChunkTiming>
+  色块是一次请求换回的 1.6 s 动作，每格 100 ms；开头的虚线框是等待云端返回的时间（按约 70 ms 示意）。相邻动作块大段重叠，所以偶尔丢一次请求，机器狗仍有动作可用。
+</ChunkTiming>
+
 ### 3. 机载 `NUC13VYKi5` 配置 `autossh` 永不掉线推理托管隧道
 
 外场移动测试时 Wi-Fi 漫游可能出现瞬时闪断，在机载 NUC 上使用 `autossh` 守护通往算力自由实例的加密隧道，断网后毫秒级自动重连：
@@ -419,7 +389,10 @@ AUTOSSH_GATETIME=0 autossh -M 0 -f -N \
 2. **500ms 端云超时看门狗平滑驻停**；
 3. **RealSense D435i 本地深度反射避障（正前方 `< 0.35 m` 毫秒级拦截前进指令）**。
 
-```python
+<details class="code-fold">
+<summary>展开完整控制节点代码（217 行）</summary>
+
+```python title="quadruped_vla_controller.py"
 #!/usr/bin/env python3
 """
 Intel NUC13VYKi5 (Ubuntu 22.04 + ROS 2 Humble) + RealSense D435i
@@ -638,6 +611,8 @@ def main(args=None):
 if __name__ == "__main__":
     main()
 ```
+
+</details>
 
 启动机载双终端（异构大小核绑定）：
 ```bash
